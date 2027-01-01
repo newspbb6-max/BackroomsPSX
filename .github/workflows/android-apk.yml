@@ -17,8 +17,22 @@ jobs:
 
       - name: Extract project
         run: |
-          mkdir project
-          unzip ENDLESS_BACKROOMS_GODOT.zip -d project
+          mkdir -p project
+          unzip -o ENDLESS_BACKROOMS_GODOT.zip -d project
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android components
+        run: |
+          sdkmanager --licenses || true
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Set up Godot
         uses: chickensoft-games/setup-godot@v2
@@ -27,10 +41,28 @@ jobs:
           include-templates: true
           use-dotnet: false
 
-      - name: Install Android tools
+      - name: Configure project
         run: |
-          sudo apt-get update
-          sudo apt-get install -y openjdk-17-jdk android-sdk
+          cd project/ENDLESS_BACKROOMS_GODOT
+          python3 - <<'PY'
+          p = "project.godot"
+          s = open(p, encoding="utf-8").read()
+          key = "textures/vram_compression/import_etc2_astc=true"
+          if key not in s:
+              if "[rendering]" in s:
+                  s = s.replace("[rendering]", "[rendering]\n" + key, 1)
+              else:
+                  s += "\n[rendering]\n" + key + "\n"
+          open(p, "w", encoding="utf-8").write(s)
+          PY
+
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
 
       - name: Create Android export preset
         run: |
@@ -70,12 +102,12 @@ jobs:
 
       - name: Import project
         run: |
-          godot --headless --path project/ENDLESS_BACKROOMS_GODOT --editor --quit
+          godot --headless --editor --path project/ENDLESS_BACKROOMS_GODOT --quit
 
       - name: Export APK
         run: |
-          cd project/ENDLESS_BACKROOMS_GODOT
-          godot --headless --export-debug "Android" "$GITHUB_WORKSPACE/EndlessBackrooms.apk"
+          godot --headless --path project/ENDLESS_BACKROOMS_GODOT \
+            --export-debug "Android" "$GITHUB_WORKSPACE/EndlessBackrooms.apk"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
