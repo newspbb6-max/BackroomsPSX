@@ -15,7 +15,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract Godot project
+      - name: Extract project
         run: |
           mkdir project
           unzip ENDLESS_BACKROOMS_GODOT.zip -d project
@@ -27,15 +27,55 @@ jobs:
           include-templates: true
           use-dotnet: false
 
-      - name: Install Android export tools
+      - name: Install Android tools
         run: |
           sudo apt-get update
           sudo apt-get install -y openjdk-17-jdk android-sdk
 
-      - name: Export Android APK
+      - name: Create Android export preset
+        run: |
+          cd project/ENDLESS_BACKROOMS_GODOT
+          cat > export_presets.cfg <<'EOF'
+          [preset.0]
+          name="Android"
+          platform="Android"
+          runnable=true
+          dedicated_server=false
+          custom_features=""
+          export_filter="all_resources"
+          include_filter=""
+          exclude_filter=""
+          export_path=""
+          encryption_include_filters=""
+          encryption_exclude_filters=""
+          encrypt_pck=false
+          encrypt_directory=false
+          script_export_mode=2
+
+          [preset.0.options]
+          custom_template/debug=""
+          custom_template/release=""
+          gradle_build/use_gradle_build=false
+          architectures/armeabi-v7a=false
+          architectures/arm64-v8a=true
+          architectures/x86=false
+          architectures/x86_64=false
+          version/code=1
+          version/name="1.0"
+          package/unique_name="com.example.endlessbackrooms"
+          package/name="Endless Backrooms"
+          package/signed=true
+          package/app_category=2
+          EOF
+
+      - name: Import project
         run: |
           godot --headless --path project/ENDLESS_BACKROOMS_GODOT --editor --quit
-          godot --headless --path project/ENDLESS_BACKROOMS_GODOT --export-debug "Android" EndlessBackrooms.apk
+
+      - name: Export APK
+        run: |
+          cd project/ENDLESS_BACKROOMS_GODOT
+          godot --headless --export-debug "Android" "$GITHUB_WORKSPACE/EndlessBackrooms.apk"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
