@@ -19,18 +19,23 @@ jobs:
         run: |
           mkdir project
           unzip ENDLESS_BACKROOMS_GODOT.zip -d project
-          find project -name project.godot
 
-      - name: Set up Godot Android export
+      - name: Set up Godot
         uses: chickensoft-games/setup-godot@v2
         with:
-          version: 4.8
+          version: 4.8.0
+          include-templates: true
           use-dotnet: false
+
+      - name: Install Android export tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y openjdk-17-jdk android-sdk
 
       - name: Export Android APK
         run: |
-          godot --headless --path project --editor --quit
-          godot --headless --path project --export-debug "Android" EndlessBackrooms.apk
+          godot --headless --path project/ENDLESS_BACKROOMS_GODOT --editor --quit
+          godot --headless --path project/ENDLESS_BACKROOMS_GODOT --export-debug "Android" EndlessBackrooms.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
